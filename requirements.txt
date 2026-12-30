@@ -1,0 +1,10 @@
+Flask>=3.0
+ultralytics>=8.4.0
+opencv-python>=4.8
+numpy>=1.26
+lap>=0.5.12
+imageio-ffmpeg>=0.5
+open-image-models>=0.6,<0.7
+fast-plate-ocr>=1.1,<2
+onnxruntime>=1.19
+pytest>=8.0
