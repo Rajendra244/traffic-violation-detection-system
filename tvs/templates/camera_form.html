@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit camera' if camera else 'Add a camera' }}{% endblock %}{% block main %}
+<div class="head"><h1>{{ 'Edit ' ~ camera.name if camera else 'Add a camera' }}</h1></div>
+<form class="panel" method="post" style="max-width:620px">{% include "_csrf.html" %}
+<div class="field"><label for="n">Name</label><input id="n" name="name" value="{{ form.name }}" placeholder="Kalanki Chowk, east side" required></div>
+<div class="field"><label for="l">Location</label><input id="l" name="location" value="{{ form.location }}" placeholder="Ring Road, Kathmandu"></div>
+<div class="field"><label for="s">Picture source</label><select id="s" name="source_type">{% for k, t in sources.items() %}<option value="{{ k }}"{% if form.source_type == k %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+<div class="field" data-for="webcam"><label for="w">Webcam number</label><input id="w" name="source_webcam" type="number" min="0" value="{{ form.source_webcam or 0 }}"><p class="small muted">0 is usually the built-in webcam.</p></div>
+<div class="field" data-for="rtsp"><label for="r">Camera address</label><input id="r" name="source_rtsp" value="{{ form.source_rtsp }}" placeholder="rtsp://192.168.1.20:554/stream1" autocomplete="off"><p class="small muted">Saved in the local database, including any password in the address.</p></div>
+<div class="field" data-for="file"><label for="f">Sample video</label><select id="f" name="source_file">{% for s in samples %}<option{% if form.source_file == s %} selected{% endif %}>{{ s }}</option>{% endfor %}</select><p class="small muted">Plays files from the samples folder in a loop, to test live monitoring without a camera.</p></div>
+<div class="row"><button class="btn main">Save camera</button><a class="btn" href="{{ url_for('cameras.index') }}">Cancel</a></div></form>
+{% if camera %}<form method="post" action="{{ url_for('cameras.delete', camera_id=camera.id) }}" data-confirm="Delete this camera?" style="margin-top:18px">{% include "_csrf.html" %}<button class="btn danger">Delete camera</button></form>{% endif %}
+{% endblock %}{% block script %}<script>
+const kind = document.querySelector("#s"), show = () => document.querySelectorAll("[data-for]").forEach((f) => (f.hidden = f.dataset.for !== kind.value));
+kind.onchange = show; show();
+</script>{% endblock %}

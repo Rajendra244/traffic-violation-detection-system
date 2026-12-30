@@ -1,0 +1,27 @@
+{% macro bars(items) %}{% set top = [items | map(attribute=1) | max, 1] | max %}
+<div class="bars">{% for name, n, key in items %}<span>{{ name }}</span><span><i style="width:{{ 100 * n / top }}%;background:var(--{{ key }})"></i></span><b class="num">{{ n }}</b>{% endfor %}</div>{% endmacro %}
+
+{% macro stacked(rows, series, label) %}
+<div class="key">{% for key, name in series %}<span><i style="background:var(--{{ key }})"></i>{{ name }}</span>{% endfor %}</div>
+<div class="chart" data-label="{{ label }}" data-chart='{{ {"rows": rows, "series": series} | tojson }}'></div>{% endmacro %}
+
+{% macro select(name, label, options, value, all='All') %}
+<div><label for="f-{{ name }}">{{ label }}</label><select id="f-{{ name }}" name="{{ name }}">{% if all %}<option value="">{{ all }}</option>{% endif %}
+{% for key, text in options %}<option value="{{ key }}"{% if key|string == value|string %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></div>{% endmacro %}
+
+{% macro filter_form(filters, cameras, action) %}
+<form class="filters" method="get" action="{{ action }}">
+  <div><label for="f-from">From</label><input id="f-from" type="date" name="from" value="{{ filters.start or '' }}"></div>
+  <div><label for="f-to">To</label><input id="f-to" type="date" name="to" value="{{ filters.end or '' }}"></div>
+  {{ select('type', 'Violation', violation_types.items(), filters.type) }}
+  {{ select('status', 'Status', statuses|zip_same, filters.status) }}
+  {{ select('category', 'Vehicle', categories|zip_same, filters.category) }}
+  {{ select('camera', 'Camera', cameras|map('list')|list, filters.camera) }}
+  <div><label for="f-plate">Number plate</label><input id="f-plate" name="plate" value="{{ filters.plate }}" placeholder="All"></div>
+  {{ caller() if caller }}
+  <button class="btn main">Apply</button> <a class="btn" href="{{ action }}">Clear</a>
+</form>{% endmacro %}
+
+{% macro pager(page, pages, filters, end) %}{% if pages > 1 %}
+<div class="row" style="margin-top:16px">{% if page > 1 %}<a class="btn" href="{{ url_for(end, page=page-1, **filters.query()) }}">Previous</a>{% endif %}
+<span>Page {{ page }} of {{ pages }}</span>{% if page < pages %}<a class="btn" href="{{ url_for(end, page=page+1, **filters.query()) }}">Next</a>{% endif %}</div>{% endif %}{% endmacro %}

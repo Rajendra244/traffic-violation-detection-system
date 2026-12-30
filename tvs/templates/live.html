@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block title %}Live cameras{% endblock %}{% block main %}
+<div class="head"><h1>Live cameras</h1><a class="btn" href="{{ url_for('cameras.new') }}">Add a camera</a></div>
+{% if helmet[0] != 'ready' %}<div class="note"><p><b>Helmet detection is off.</b> {{ helmet[1] }}</p></div>{% endif %}
+{% if not cameras %}<section class="panel"><p class="empty">No live sources yet. Add a camera and choose a webcam, a network camera, or the sample video.</p></section>{% endif %}
+<div class="grid two">{% for c in cameras %}<section class="panel" data-camera="{{ c.id }}">
+  <div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h2>{{ c.name }}</h2><span class="small muted">{{ c.location or sources[c.source_type] }}</span></div>
+  <span class="tag {{ 'connecting' if c.id in running else 'off' }}" data-status>{{ 'Connecting' if c.id in running else 'Off' }}</span></div>
+  <div class="screen">{% if c.id in running %}<img src="{{ url_for('cameras.stream', camera_id=c.id) }}" alt="Live picture from {{ c.name }}">{% else %}<span>Not running</span>{% endif %}</div>
+  <div class="row" style="margin-top:12px;justify-content:space-between"><span class="small num" data-info>{% if c.lanes == '[]' %}Traffic direction is learned automatically.{% endif %}</span>
+  <span class="row"><a class="btn" href="{{ url_for('cameras.road', camera_id=c.id) }}">Road set-up</a>
+  <form class="inline" method="post" action="{{ url_for('cameras.stop' if c.id in running else 'cameras.start', camera_id=c.id) }}">{% include "_csrf.html" %}<button class="btn {{ '' if c.id in running else 'main' }}">{{ 'Stop' if c.id in running else 'Start' }}</button></form></span></div>
+</section>{% endfor %}</div>
+<section class="panel"><h2>Latest potential violations from live cameras</h2><div id="alerts"><p class="empty">None yet.</p></div></section>
+{% endblock %}
+{% block script %}<script>
+async function refresh() {
+  const r = await fetch("{{ url_for('cameras.status') }}");
+  if (!r.ok) return;
+  const data = await r.json();
+  for (const [id, s] of Object.entries(data.cameras)) {
+    const box = document.querySelector(`[data-camera="${id}"]`);
+    if (!box) continue;
+    const tag = box.querySelector("[data-status]");
+    tag.className = "tag " + s.status; tag.textContent = s.status[0].toUpperCase() + s.status.slice(1);
+    box.querySelector("[data-info]").textContent = s.message || `${s.vehicles} vehicles, ${s.counted} counted, ${s.violations} potential violations, ${s.fps} fps`;
+  }
+  if (data.violations.length) {
+    const list = document.createElement("table");
+    for (const v of data.violations) {
+      const row = list.insertRow(), a = document.createElement("a");
+      a.href = v.url; a.textContent = v.code; row.insertCell().append(a);
+      for (const t of [v.type, v.camera, v.occurred_at]) row.insertCell().textContent = t;
+    }
+    document.querySelector("#alerts").replaceChildren(list);
+  }
+}
+refresh(); setInterval(refresh, 2000);
+</script>{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}{% block title %}Dashboard{% endblock %}
+{% block main %}
+{% set vehicles = by_category | sum(attribute='n') %}
+<div class="head"><h1>Dashboard</h1><a class="btn main" href="{{ url_for('videos.index') }}">Upload a video</a></div>
+{% if not cameras %}<div class="note"><p><b>Start here:</b> <a href="{{ url_for('cameras.new') }}">add a camera</a>, then upload a video from it. A camera stores the counting line and the allowed direction of each lane.</p></div>{% endif %}
+<div class="stats">
+  <a href="{{ url_for('reports.index', **{'from': ''}) }}"><b>{{ vehicles }}</b><span>Vehicles detected</span></a>
+  <a href="{{ url_for('violations.index') }}"><b>{{ by_status.values() | sum }}</b><span>Violations recorded</span></a>
+  {% for s, n in by_status.items() %}<a href="{{ url_for('violations.index', status=s) }}"><b>{{ n }}</b><span>{{ s }}</span></a>{% endfor %}
+</div>
+<div class="grid wide-left">
+  <section class="panel"><h2>Vehicles per day, last 14 days</h2>
+    {{ ui.stacked(days, [('car','Cars'),('motorcycle','Motorcycles'),('bus','Buses'),('truck','Trucks')], 'Vehicles per day') }}</section>
+  <section class="panel"><h2>Vehicle types, all time</h2>
+    {{ ui.bars([('Cars', by_category[0].n, 'car'), ('Motorcycles', by_category[1].n, 'motorcycle'), ('Buses', by_category[2].n, 'bus'), ('Trucks', by_category[3].n, 'truck')]) }}</section>
+</div>
+<div class="grid wide-left">
+  <section class="panel"><h2>Potential violations per day, last 14 days</h2>
+    {{ ui.stacked(days, violation_types.items()|list, 'Violations per day') }}</section>
+  <section class="panel"><h2>Violation types, all time</h2>
+    {{ ui.bars([('No helmet', by_type.helmet, 'helmet'), ('Wrong way', by_type.wrong_way, 'wrong_way'), ('Lane crossing', by_type.lane_crossing, 'lane_crossing')]) }}</section>
+</div>
+<section class="panel"><h2>Recent activity</h2>
+{% if activity %}<div class="scroll"><table><thead><tr><th>Time</th><th>Event</th><th>Vehicle</th><th>Camera</th><th>Status</th></tr></thead><tbody>
+{% for a in activity %}<tr><td class="num">{{ a.at|when }}</td>
+<td>{% if a.kind == 'violation' %}<a href="{{ url_for('violations.show', violation_id=a.id) }}">{{ violation_types[a.type] }}, {{ a.code }}</a>{% else %}Vehicle detected{% endif %}</td>
+<td>{{ a.category|capitalize }}</td><td>{{ a.camera }}</td><td>{% if a.status %}<span class="tag {{ a.status }}">{{ a.status }}</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">Nothing yet. Results appear here once a video has been analysed.</p>{% endif %}</section>
+{% endblock %}

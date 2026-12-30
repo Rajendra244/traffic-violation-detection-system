@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Videos{% endblock %}{% block main %}
+<div class="head"><h1>Videos</h1></div>
+{% if not cameras %}<div class="note"><p>Every video belongs to a camera. <a href="{{ url_for('cameras.new') }}">Add a camera</a> first.</p></div>{% else %}
+<form class="panel grid" method="post" enctype="multipart/form-data" id="upload">{% include "_csrf.html" %}
+  <h2 style="margin:0">Upload a traffic video</h2>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin:0">
+    <div><label for="file">Video file</label><input id="file" type="file" name="file" accept=".mp4,.avi,.mov,.mkv" required><p class="small muted" style="margin:4px 0 0">MP4, AVI, MOV or MKV, up to {{ max_mb }} MB.{% if has_sample %} To try it out, use samples/car-park.mp4 from the project folder.{% endif %}</p></div>
+    <div><label for="camera">Camera</label><select id="camera" name="camera">{% for c in cameras %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label for="recorded">Recording started</label><input id="recorded" type="datetime-local" name="recorded_at" value="{{ now }}"><p class="small muted" style="margin:4px 0 0">Used for the times in records and reports.</p></div>
+  </div>
+  <div class="row"><button class="btn main">Upload</button><progress id="bar" max="1" value="0" hidden style="max-width:320px"></progress></div>
+</form>{% endif %}
+<section class="panel"><h2>Uploaded videos</h2>
+{% if videos %}<div class="scroll"><table><thead><tr><th></th><th>File</th><th>Camera</th><th>Recorded</th><th>Status</th><th class="r">Vehicles</th><th class="r">Violations</th></tr></thead><tbody>
+{% for v in videos %}<tr><td><img class="thumb" src="{{ url_for('videos.media', folder='frames', name=v.thumbnail) }}" alt=""></td>
+<td><a href="{{ url_for('videos.show', video_id=v.id) }}">{{ v.original_name }}</a></td><td>{{ v.camera_name }}</td><td class="num">{{ v.recorded_at|when }}</td>
+<td><span class="tag {{ v.status }}">{{ v.status|capitalize }}</span></td><td class="r">{{ v.vehicles }}</td><td class="r">{{ v.violations }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No videos yet.</p>{% endif %}</section>
+{% endblock %}
+{% block script %}<script>
+const form = document.querySelector("#upload");
+form?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const bar = document.querySelector("#bar"), button = form.querySelector("button"), send = new XMLHttpRequest();
+  bar.hidden = false; button.disabled = true; button.textContent = "Uploading";
+  send.upload.onprogress = (p) => { bar.value = p.loaded / p.total; };
+  send.onload = () => { location.href = send.responseURL; };
+  send.onerror = () => { button.disabled = false; button.textContent = "Upload"; bar.hidden = true; alert("The upload was interrupted. Check the file size and try again."); };
+  send.open("POST", location.pathname); send.send(new FormData(form));
+});
+</script>{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Road set-up{% endblock %}{% block main %}
+<div class="head"><div><h1>Road set-up: {{ camera.name }}</h1><p>Draw where vehicles are counted and which way each lane may move, and which lines must not be crossed.</p></div></div>
+{% if not camera.reference_frame %}<div class="note"><p>A picture from this camera is needed first. <a href="{{ url_for('videos.index') }}">Upload a video</a> from it{% if camera.source_type != 'none' %}, or <a href="{{ url_for('cameras.live') }}">start it live</a> for a moment{% endif %}, then come back.</p></div>{% else %}
+<div class="grid wide-left"><section class="panel">
+<div class="hint" id="hint" role="status"></div>
+<div class="draw"><img src="{{ url_for('videos.media', folder='frames', name=camera.reference_frame) }}" alt="Picture from the camera"><svg id="board" preserveAspectRatio="none"></svg></div></section>
+<div><section class="panel" style="margin-bottom:18px"><h2>Counting line</h2><p class="small muted">Each vehicle is counted once, when its centre crosses the yellow line.</p>
+<div class="row"><button type="button" class="btn" id="add-line">Draw line</button><button type="button" class="btn danger" id="remove-line">Remove line</button></div></section>
+<section class="panel" style="margin-bottom:18px"><h2>No-crossing lines</h2><p class="small muted">Draw a line where vehicles must not change lane, such as a solid white line. Vehicles that cross it are recorded.</p>
+<div class="row"><button type="button" class="btn" id="add-solid">Draw line</button></div>
+<table style="margin-top:12px"><tbody id="solid"></tbody></table></section>
+<section class="panel" style="margin-bottom:18px"><h2>Lane directions</h2><p class="small muted">Optional. With no lanes, the system learns the usual direction by itself. Draw lanes for quiet roads or for more certain results: one lane for each direction.</p>
+<div class="row"><button type="button" class="btn" id="add-lane">Draw lane</button><button type="button" class="btn" id="whole">Use whole picture</button></div>
+<table style="margin-top:12px"><tbody id="lanes"></tbody></table></section>
+<div class="row"><button type="button" class="btn main" id="finish" hidden>Finish shape</button><button type="button" class="btn" id="cancel" hidden>Cancel drawing</button>
+<form method="post" id="road-form">{% include "_csrf.html" %}<input type="hidden" name="road" id="road-value"><button class="btn main" id="save">Save road set-up</button></form></div>
+{% if learned %}<form method="post" action="{{ url_for('cameras.forget', camera_id=camera.id) }}" data-confirm="Clear the learned directions? The system will learn them again." style="margin-top:18px">{% include "_csrf.html" %}<button class="btn">Clear learned directions</button><p class="small muted" style="margin-top:6px">Do this if the camera has been moved.</p></form>{% endif %}</div></div>
+<script type="application/json" id="road-data">{{ road|tojson }}</script>{% endif %}{% endblock %}
+{% block script %}{% if camera.reference_frame %}<script src="{{ url_for('static', filename='road.js') }}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Account{% endblock %}{% block main %}
+<div class="head"><h1>Account and administrators</h1></div><div class="grid two">
+<form class="panel" method="post" action="{{ url_for('account.password') }}">{% include "_csrf.html" %}<h2>Change your password</h2>
+<div class="field"><label for="c">Current password</label><input id="c" name="current" type="password" autocomplete="current-password" required></div>
+<div class="field"><label for="p">New password</label><input id="p" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
+<div class="field"><label for="r">Repeat new password</label><input id="r" name="repeat" type="password" autocomplete="new-password" required></div><button class="btn main">Change password</button></form>
+<form class="panel" method="post" action="{{ url_for('account.add') }}">{% include "_csrf.html" %}<h2>Add an administrator</h2>
+<div class="field"><label for="au">User name</label><input id="au" name="username" autocomplete="off" required></div>
+<div class="field"><label for="ap">Password</label><input id="ap" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
+<div class="field"><label for="ar">Repeat password</label><input id="ar" name="repeat" type="password" autocomplete="new-password" required></div><button class="btn main">Add administrator</button></form></div>
+<section class="panel"><h2>Administrators</h2><table><thead><tr><th>User name</th><th>Added</th><th>Last sign-in</th><th></th></tr></thead><tbody>{% for a in admins %}<tr><td>{{ a.username }}</td><td>{{ a.created_at|when }}</td><td>{{ a.last_login|when }}</td><td class="r">{% if a.id != g.admin.id %}<form class="inline" method="post" action="{{ url_for('account.delete', admin_id=a.id) }}" data-confirm="Remove {{ a.username }}?">{% include "_csrf.html" %}<button class="btn danger">Remove</button></form>{% else %}You{% endif %}</td></tr>{% endfor %}</tbody></table></section>{% endblock %}

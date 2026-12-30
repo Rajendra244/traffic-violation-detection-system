@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Traffic Violation Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%231d2c38'/><path d='M16 4v6m0 3v6m0 3v6' stroke='%23ffc93c' stroke-width='5'/></svg>">
+</head>
+<body>
+{% macro link(end, text, group) %}<a href="{{ url_for(end) }}"{% if request.endpoint in group or request.endpoint == end %} aria-current="page"{% endif %}>{{ text }}{{ caller() if caller }}</a>{% endmacro %}
+<div class="shell">
+  <header class="side">
+    <a class="brand" href="{{ url_for('dashboard.home') }}">Traffic Violation Detection</a>
+    <nav aria-label="Main">
+      {{ link('dashboard.home', 'Dashboard', []) }}
+      {{ link('videos.index', 'Videos', ['videos.show']) }}
+      {{ link('cameras.live', 'Live cameras', []) }}
+      {% call link('violations.index', 'Violations', ['violations.show']) %}<span class="badge" id="pending-badge" title="Pending review"{% if not pending_total %} hidden{% endif %}>{{ pending_total }}</span>{% endcall %}
+      {{ link('evidence.index', 'Evidence', []) }}
+      {{ link('reports.index', 'Reports', []) }}
+      {{ link('cameras.index', 'Cameras', ['cameras.new', 'cameras.edit', 'cameras.road']) }}
+      {{ link('model.home', 'Model performance', []) }}
+      {{ link('settings.home', 'Settings', []) }}
+    </nav>
+    <div class="who">
+      {% if g.admin %}Signed in as <a href="{{ url_for('account.home') }}">{{ g.admin.username }}</a>
+      <form method="post" action="{{ url_for('auth.logout') }}">{% include "_csrf.html" %}<button class="linklike">Sign out</button></form>{% endif %}
+    </div>
+  </header>
+  <main>
+    {% include "_flash.html" %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+{% if g.admin %}<div class="alerts" id="alerts-box" role="status" data-last="{{ last_violation }}" data-url="{{ url_for('violations.fresh') }}"></div>{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block script %}{% endblock %}
+</body>
+</html>

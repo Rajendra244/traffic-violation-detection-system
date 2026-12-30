@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}{% block title %}{{ video.original_name }}{% endblock %}{% block main %}
+{% set busy = video.status in ('queued','processing') %}
+<div class="head"><div><h1>{{ video.original_name }}</h1><p>{{ video.camera_name }}, recorded {{ video.recorded_at|when }}</p></div>
+<div class="row"><span class="tag {{ video.status }}">{{ video.status|capitalize }}</span>
+{% if busy %}<form class="inline" method="post" action="{{ url_for('videos.stop', video_id=video.id) }}">{% include "_csrf.html" %}<button class="btn">Stop</button></form>
+{% else %}<form class="inline" method="post" action="{{ url_for('videos.analyse', video_id=video.id) }}"{% if vehicles or violations %} data-confirm="Analyse again? This replaces the {{ vehicles|length }} vehicles and {{ violations|length }} violations from this video{% if reviewed %}, including {{ reviewed }} you have reviewed{% endif %}."{% endif %}>{% include "_csrf.html" %}<button class="btn {{ 'main' if video.status == 'uploaded' }}">{{ 'Start analysis' if video.status == 'uploaded' else 'Analyse again' }}</button></form>
+<form class="inline" method="post" action="{{ url_for('videos.delete', video_id=video.id) }}" data-confirm="Delete this video with its {{ vehicles|length }} vehicles, {{ violations|length }} violations and their evidence? This cannot be undone.">{% include "_csrf.html" %}<button class="btn danger">Delete</button></form>{% endif %}</div></div>
+{% if video.message %}<div class="note"><p>{{ video.message }}</p></div>{% endif %}
+{% if video.status == 'uploaded' and not road.lanes %}<div class="note"><p><b>Traffic direction will be learned automatically</b> from the vehicles in this video and earlier ones from this camera. For few vehicles, <a href="{{ url_for('cameras.road', camera_id=video.camera_id) }}">draw the lanes</a> instead.</p></div>{% endif %}
+{% if not busy and helmet[0] != 'ready' %}<div class="note">
+{% if helmet[0] != 'ready' %}<p><b>Helmet detection is off.</b> {{ helmet[1] }} The README explains how to train and install it.</p>{% endif %}</div>{% endif %}
+{% if busy %}<section class="panel" style="margin-bottom:18px"><h2 id="stage">{{ 'Waiting for the previous video' if video.status == 'queued' else 'Analysing' }}</h2><progress id="bar" max="1" value="{{ video.progress }}"></progress></section>{% endif %}
+<div class="grid two">
+  <section class="panel"><h2>{{ 'Analysed video' if video.processed_name else 'Original video' }}</h2>
+    <div class="screen"><video controls preload="metadata" poster="{{ url_for('videos.media', folder='frames', name=video.thumbnail) }}" src="{{ url_for('videos.media', folder='processed', name=video.processed_name) if video.processed_name else url_for('videos.media', folder='uploads', name=video.stored_name) }}"></video></div>
+    <p class="small muted" style="margin:10px 0 0">{{ video.width }} × {{ video.height }}, {{ '%.1f'|format(video.fps) }} frames per second{% if video.processed_name %}. <a href="{{ url_for('videos.media', folder='processed', name=video.processed_name, download=1) }}">Download analysed video</a>, <a href="{{ url_for('videos.media', folder='uploads', name=video.stored_name, download=1) }}">original</a>{% elif not video.stored_name.endswith('.mp4') %}. Some browsers cannot preview this file type before analysis.{% endif %}</p></section>
+  <section class="panel"><h2>Results</h2>
+    {% if video.status == 'uploaded' %}<p class="empty">Start the analysis to detect and count vehicles.</p>{% else %}
+    {{ ui.bars([('Cars', totals.car, 'car'), ('Motorcycles', totals.motorcycle, 'motorcycle'), ('Buses', totals.bus, 'bus'), ('Trucks', totals.truck, 'truck')]) }}
+    <dl class="facts" style="margin-top:18px"><dt>Vehicles tracked</dt><dd>{{ vehicles|length }}</dd>
+    <dt>Crossed the counting line</dt><dd>{{ counted if road.line else 'No line set' }}</dd><dt>Number plates read</dt><dd>{{ plate_total }}</dd><dt>Potential violations</dt><dd>{{ violations|length }}</dd>
+    {% if video.processing_fps %}<dt>Analysis speed</dt><dd>{{ '%.1f'|format(video.processing_fps) }} frames per second</dd>{% endif %}
+    <dt>Checks used</dt><dd>Wrong way {{ ['off', 'on, using drawn lanes', 'on, direction learned automatically'][video.direction_checked] }}<br>Lane crossing {{ 'on' if road.solid else 'off, no line drawn' }}<br>Helmet {{ 'on' if video.helmet_checked else 'off' }}<br>Number plates {{ 'on' if video.plates_checked else 'off' }}</dd></dl>{% endif %}</section>
+</div>
+{% if violations %}<section class="panel" style="margin-bottom:18px"><h2>Potential violations</h2><div class="gallery">
+{% for v in violations %}<div class="shot"><a href="{{ url_for('violations.show', violation_id=v.id) }}">{% if v.image %}<img src="{{ url_for('videos.media', folder='evidence', name=v.image) }}" alt="Evidence for {{ v.code }}">{% endif %}</a><div><a href="{{ url_for('violations.show', violation_id=v.id) }}"><b>{{ v.code }}</b></a><br>{{ violation_types[v.type] }}, {{ v.category }} {% if v.plate %}<span class="plate">{{ v.plate }}</span> {% endif %}<span class="tag {{ v.status }}">{{ v.status }}</span></div></div>{% endfor %}</div></section>{% endif %}
+{% if vehicles %}<section class="panel"><h2>Tracked vehicles</h2><div class="scroll" style="max-height:460px;overflow-y:auto"><table><thead><tr><th>Track</th><th>Vehicle</th><th class="r">Confidence</th><th>First seen</th><th>Last seen</th><th>Counted</th><th>Plate</th></tr></thead><tbody>
+{% for d in vehicles %}<tr><td class="num">#{{ d.track_id }}</td><td>{{ d.category|capitalize }}</td><td class="r">{{ d.confidence|pct }}</td><td class="num">{{ d.first_seen|when }}</td><td class="num">{{ d.last_seen|when }}</td><td>{{ 'Yes' if d.counted else 'No' }}</td><td>{% if d.plate %}<span class="plate">{{ d.plate }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}
+{% block script %}{% if video.status in ('queued','processing') %}<script>
+setInterval(async () => {
+  const r = await fetch("{{ url_for('videos.progress', video_id=video.id) }}");
+  if (!r.ok) return;
+  const v = await r.json();
+  document.querySelector("#bar").value = v.progress;
+  if (v.status !== "{{ video.status }}") location.reload();
+  document.querySelector("#stage").textContent = v.status === "queued" ? "Waiting for the previous video" : `Analysing: ${Math.round(v.progress * 100)}%`;
+}, 1500);
+</script>{% endif %}{% endblock %}

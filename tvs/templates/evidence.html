@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% import "_macros.html" as ui with context %}{% block title %}Evidence{% endblock %}{% block main %}
+<div class="head"><div><h1>Evidence</h1><p>{{ total }} {{ 'image' if total == 1 else 'images' }}, one for each recorded violation</p></div></div>
+{{ ui.filter_form(filters, cameras, url_for('evidence.index')) }}
+{% if images %}<div class="gallery">{% for e in images %}{% set src = url_for('videos.media', folder='evidence', name=e.file_name) %}<div class="shot"><a href="{{ src }}" target="_blank" title="Open full size"><img src="{{ src }}" alt="Evidence for {{ e.code }}" loading="lazy"></a><div><a href="{{ url_for('violations.show', violation_id=e.violation_id) }}"><b>{{ e.code }}</b></a> <span class="tag {{ e.status }}">{{ e.status }}</span><br>{{ violation_types[e.type] }}, {{ e.category }}<br><span class="small muted num">{{ e.captured_at|when }}</span><br><a class="small" href="{{ src }}?download=1">Download</a></div></div>{% endfor %}</div>
+{{ ui.pager(page, pages, filters, 'evidence.index') }}{% else %}<section class="panel"><p class="empty">No evidence images match.</p></section>{% endif %}{% endblock %}

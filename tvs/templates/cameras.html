@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Cameras{% endblock %}{% block main %}
+<div class="head"><h1>Cameras</h1><a class="btn main" href="{{ url_for('cameras.new') }}">Add a camera</a></div>
+<section class="panel">{% if cameras %}<div class="scroll"><table><thead><tr><th>Name</th><th>Location</th><th>Source</th><th>Counting line</th><th>Lanes</th><th>No-crossing lines</th><th class="r">Videos</th><th class="r">Vehicles</th><th></th></tr></thead><tbody>
+{% for c in cameras %}<tr><td><b>{{ c.name }}</b></td><td>{{ c.location or 'Not set' }}</td><td>{{ sources[c.source_type] }}{% if c.source %}<br><span class="small muted">{{ hide(c.source) }}</span>{% endif %}</td>
+<td>{{ 'Set' if c.counting_line else 'None' }}</td><td>{{ (c.lanes.count('points')) or 'Automatic' }}</td><td>{{ (c.solid_lines.count(']]') if c.solid_lines != '[]' else 0) or 'None' }}</td><td class="r">{{ c.videos }}</td><td class="r">{{ c.vehicles }}</td>
+<td><div class="row" style="flex-wrap:nowrap;justify-content:end"><a class="btn" href="{{ url_for('cameras.road', camera_id=c.id) }}">Road set-up</a><a class="btn" href="{{ url_for('cameras.edit', camera_id=c.id) }}">Edit</a></div></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No cameras yet. Add one for each place you record traffic.</p>{% endif %}</section>{% endblock %}

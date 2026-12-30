@@ -1,0 +1,7 @@
+{% set title = "Create the administrator" %}{% extends "_gate.html" %}{% block body %}
+<p class="muted">This is the first start. Choose the account that will manage the system.</p>{% include "_flash.html" %}
+<form method="post">{% include "_csrf.html" %}
+<div class="field"><label for="u">User name</label><input id="u" name="username" autocomplete="username" required autofocus></div>
+<div class="field"><label for="p">Password</label><input id="p" name="password" type="password" minlength="10" autocomplete="new-password" required><p class="small muted">At least 10 characters.</p></div>
+<div class="field"><label for="r">Repeat password</label><input id="r" name="repeat" type="password" autocomplete="new-password" required></div>
+<button class="btn main">Create account</button></form>{% endblock %}
