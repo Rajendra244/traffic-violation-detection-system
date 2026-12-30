@@ -1,0 +1,30 @@
+{
+  "helmet": {
+    "model": "helmet.pt",
+    "dataset": "284 pictures of motorcycle riders kept out of training",
+    "split": "validation",
+    "date": "2026-12-28 17:32:54",
+    "hardware": "CPU (x86_64)",
+    "precision": 0.8064028906333021,
+    "recall": 0.6950762785574767,
+    "map50": 0.7940090545527163,
+    "map50_95": 0.33053828728744367,
+    "fps": 53.85052943212766,
+    "classes": [
+      {
+        "name": "Without Helmet",
+        "precision": 0.825496311270486,
+        "recall": 0.604674009260168,
+        "map50": 0.7558531377626038,
+        "map50_95": 0.29090886869818366
+      },
+      {
+        "name": "With Helmet",
+        "precision": 0.7873094699961181,
+        "recall": 0.7854785478547854,
+        "map50": 0.8321649713428289,
+        "map50_95": 0.37016770587670367
+      }
+    ]
+  }
+}

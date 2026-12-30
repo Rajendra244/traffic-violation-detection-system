@@ -1,0 +1,14 @@
+yolo26n.pt
+  Ultralytics YOLO26n, trained on COCO. AGPL-3.0. https://github.com/ultralytics/ultralytics
+
+helmet.pt
+  Started from the YOLOv8n helmet model in
+  https://github.com/ryaneditraj/Helmet-and-Triples-Detection-using-Yolov5-and-Yolov8 (AGPL-3.0)
+  and trained further for 8 epochs on close-ups of riders cut from the labelled photos in
+  https://github.com/rahulsyn27/Helmet-detection-and-number-plate-recognization-
+  That second project states no licence for its photos. Ask its author, or train on a dataset with a clear
+  licence, before any use beyond coursework. The photos are not included here.
+
+plate_finder.onnx, plate_reader.onnx, plate_reader.yaml
+  From FastALPR by ankandrew (open-image-models and fast-plate-ocr). MIT, see LICENSE-FastALPR.txt.
+  https://github.com/ankandrew/fast-alpr
